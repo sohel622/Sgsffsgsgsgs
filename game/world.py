@@ -98,9 +98,13 @@ class Planet:
         return True
 
     def water_tris(self):
-        """A slightly larger sphere for the sea."""
+        """Sea triangles: a slightly larger sphere, kept only where the
+        terrain below is under the water line."""
         tris = core.icosphere(2) * (self.radius + 0.15)
-        return tris
+        dirs = tris.mean(axis=1)
+        dirs /= np.maximum(np.linalg.norm(dirs, axis=1, keepdims=True), 1e-9)
+        below = core.heights(dirs, self.radius) < SEA_LEVEL
+        return tris[below]
 
 
 class Buildings:

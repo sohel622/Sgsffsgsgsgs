@@ -176,14 +176,9 @@ class GameWidget(Widget):
         colors = [self.planet.colors]
 
         water = self.planet.water_tris()
-        water_dirs = water.mean(axis=1)
-        water_dirs = water_dirs / np.linalg.norm(water_dirs, axis=1, keepdims=True)
-        above = self.planet.heights < SEA_LEVEL
-        # Only keep the sea triangles that cover low ground.
-        water_visible = water[above] if above.any() else water[:0]
-        if len(water_visible):
-            triangles.append(water_visible)
-            colors.append(np.tile(WATER, (len(water_visible), 1)))
+        if len(water):
+            triangles.append(water)
+            colors.append(np.tile(WATER, (len(water), 1)))
 
         for points, material in self.buildings.items:
             triangles.append(points[None, :, :])
@@ -206,10 +201,10 @@ class GlobeCraftApp(App):
 
     def build(self):
         Window.clearcolor = (0.02, 0.04, 0.09, 1)
-        root = Widget()
-        self.game = GameWidget(size_hint=(1, 1))
-        root.add_widget(self.game)
-        return root
+        # The game widget is the root, so Kivy sizes it to the window and the
+        # projection gets the real screen size.
+        self.game = GameWidget()
+        return self.game
 
     def on_start(self):
         Window.fullscreen = "auto"

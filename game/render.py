@@ -48,25 +48,17 @@ class Renderer:
         cam = relative @ basis.T
         depth = -cam[:, :, 2]
 
-        # Drop anything crossing the near plane.
-        visible = (cam[:, :, 2] < -NEAR).all(axis=1)
-        if not visible.any():
-            self.canvas.clear()
-            return
-        cam = cam[visible]
-        depth = depth[visible]
-        colors = colors[visible]
+        # Nothing is dropped here: clamping the depth keeps the triangles that
+        # reach behind the camera, and the painter's sort below puts the near
+        # ones on top of the far side of the planet.
+        z = np.maximum(-cam[:, :, 2], 0.5)
+        cam[:, :, 2] = -z
+        colors = np.asarray(colors, dtype=np.float64)
 
-        # Backface culling.
-        normals = np.cross(tris[visible][:, 1] - tris[visible][:, 0],
-                           tris[visible][:, 2] - tris[visible][:, 0])
-        centres = tris[visible].mean(axis=1)
-        facing = np.sum(normals * (camera.eye - centres), axis=1) > 0
-        if facing.any():
-            cam = cam[facing]
-            depth = depth[facing]
-            colors = colors[facing]
-            normals = normals[facing]
+        # No backface culling: the planet is only a few hundred faces and the
+        # painter's sort below already draws the near side last.
+        normals = np.cross(tris[:, 1] - tris[:, 0],
+                           tris[:, 2] - tris[:, 0])
         if len(cam) == 0:
             self.canvas.clear()
             return
@@ -87,8 +79,13 @@ class Renderer:
         sy = (0.5 - py * 0.5) * height
 
         margin = 80.0
+        # Keep triangles that touch the screen, then clamp their corners: a
+        # triangle that reaches to the near plane projects far outside the
+        # window, and clamping lets it still cover the ground it should.
         on_screen = ((sx.max(axis=1) > -margin) & (sx.min(axis=1) < width + margin) &
                      (sy.max(axis=1) > -margin) & (sy.min(axis=1) < height + margin))
+        sx = np.clip(sx, -width, 2.0 * width)
+        sy = np.clip(sy, -height, 2.0 * height)
         if on_screen.any():
             sx, sy, shaded, depth = sx[on_screen], sy[on_screen], shaded[on_screen], depth[on_screen]
         else:

@@ -18,6 +18,7 @@ fullscreen = 1
 
 android.api = 34
 android.minapi = 24
+android.build_tools = 34.0.0
 android.ndk = 25b
 android.archs = arm64-v8a, armeabi-v7a
 android.accept_sdk_license = True

@@ -60,10 +60,10 @@ jobs:
 
       - name: Build the APK
         run: |
-          yes | buildozer -v android debug || (
+          buildozer -v android debug || (
             echo "First build failed, retrying once after a short wait"
             sleep 30
-            yes | buildozer -v android debug
+            buildozer -v android debug
           )
 
       - name: Upload the APK
